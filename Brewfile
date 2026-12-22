@@ -99,6 +99,7 @@ cask "raspberry-pi-imager"  # 烧录树莓派系统 | Write Raspberry Pi cards
 cask "tencent-lemon"        # 腾讯柠檬清理 | System cleaner
 
 # Fonts
+cask "kirklin/tap/font-kirk-mono" # 自己做的等宽字体 | My own typeface for code
 cask "font-jetbrains-mono-nerd-font" # JetBrains Mono，带图标 | JetBrains Mono with icons
 
 # App Store

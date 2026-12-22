@@ -21,7 +21,7 @@ require_formula() {
 group_of() {
   case $1:$2 in
     brew:*) echo tools ;;
-    cask:font-*) echo fonts ;;
+    cask:font-* | cask:*/font-*) echo fonts ;;
     cask:*) echo apps ;;
     mas:*) echo store ;;
   esac
