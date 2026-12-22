@@ -19,8 +19,9 @@ with_node() (
   nvm use default && "$@"
 )
 
+# Without a Node.js there is nothing to look up, and loading nvm would already create ~/.nvm.
 node_folder() {
-  [ -s "$NVM" ] && printf '%s' "$NVM_DIR/versions/node/$(with_nvm nvm version default)"
+  [ -s "$NVM" ] && [ -d "$NVM_DIR/versions/node" ] && printf '%s' "$NVM_DIR/versions/node/$(with_nvm nvm version default)"
 }
 
 check() {

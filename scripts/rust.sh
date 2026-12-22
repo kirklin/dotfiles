@@ -7,9 +7,14 @@
 # Homebrew leaves rustup off the PATH, because it conflicts with its rust formula.
 RUSTUP=$HOMEBREW_PREFIX/opt/rustup/bin/rustup
 
+# Asking rustup would already create ~/.rustup.
+default_toolchain() {
+  [ -d "${RUSTUP_HOME:-$HOME/.rustup}" ] && "$RUSTUP" default
+}
+
 check() {
   expect 'rustup' test -x "$RUSTUP"
-  expect "$(t '默认工具链' 'Default toolchain')" "$RUSTUP" default
+  expect "$(t '默认工具链' 'Default toolchain')" default_toolchain
 }
 
 apply() {
