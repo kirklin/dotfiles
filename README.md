@@ -1,162 +1,62 @@
 # Kirk Lin's Dotfiles
 
-This repository contains my personal dotfiles and automated installation scripts designed to provision a complete, highly-customized development environment on macOS from scratch.
+Sets up a Mac the way I like it: apps, command-line tools, Zsh, Node.js, Rust and macOS settings. It looks at what the Mac already has and installs only what is missing, so it works on a new Mac as well as on one in use, and can be run again at any time.
 
-## Automated Deployment
+It needs nothing but what macOS comes with.
 
-To fully bootstrap the macOS environment, simply run the primary setup script. Ensure the scripts have the correct execution permissions before proceeding.
-
-### Prerequisites
-
-Before launching the setup scripts, ensure that your system is up to date and that the Xcode Command Line Tools are installed:
+## New Mac
 
 ```bash
-xcode-select --install
+curl -fsSL https://raw.githubusercontent.com/kirklin/dotfiles/main/setup.sh | bash
 ```
 
-### Running the Setup
+This downloads the repository to `~/Code/projects/dotfiles` and opens a menu. What is missing is already selected: press <kbd>return</kbd> to start, or choose with the arrow keys and <kbd>space</kbd>.
+
+Homebrew and some apps ask for your login password. Sign in to the App Store first if you want apps from there.
+
+## Usage
 
 ```bash
-# Grant execution permissions
-chmod +x setup.sh homebrew-install.sh macos-defaults.sh
-
-# Run the complete setup
-./setup.sh
+./setup.sh                # choose from a menu
+./setup.sh node rust      # only these steps
+./setup.sh --all          # every step
+./setup.sh --check        # report what is missing and change nothing
+./setup.sh --mirror       # download Homebrew and its packages from a mirror in China
 ```
 
-**What does `setup.sh` do?**
+Every step is a script of its own, and runs without the others too:
 
-1. **Zsh Core**: Installs Oh My Zsh.
-2. **Package Manager**: Triggers `homebrew-install.sh` to install foundational CLI utilities.
-3. **Workspace Initialization**: Provisions standard developer directories (`~/Code/projects`, `~/Code/forks`, `~/Code/repros`, `~/Code/archive`).
-4. **Shell Customization**: Installs necessary Zsh plugins (e.g., `spaceship-prompt`, `zsh-autosuggestions`, `zsh-syntax-highlighting`).
-5. **Configuration Linking**: Backs up your existing `.zshrc` and links the one provided in this repository.
-6. **Node.js Environment**: Sets up `nvm`, installs the latest LTS Node.js release, and installs essential global npm packages.
-7. **Rust Toolchain**: Installs the stable Rust toolchain through `rustup`.
-
----
-
-## Standalone Homebrew Installer (`homebrew-install.sh`)
-
-This repository includes a script `homebrew-install.sh` to automate the installation of Homebrew and various applications.
-
-### Usage
-
-The script is controlled via command-line flags. Before running, ensure it has execution permissions:
+| Step       | What it does                                                                   |
+| ---------- | ------------------------------------------------------------------------------ |
+| `folders`  | Creates `~/Code/projects`, `forks`, `repros` and `archive`, and `~/go`          |
+| `homebrew` | Installs Homebrew and Apple's Command Line Tools                               |
+| `tools`    | Command-line tools                                                             |
+| `apps`     | Apps                                                                           |
+| `fonts`    | Fonts                                                                          |
+| `store`    | App Store apps                                                                 |
+| `shell`    | Oh My Zsh, its plugins, and links from `~` to the files in `home/`             |
+| `node`     | The latest LTS release of Node.js through nvm, and global packages             |
+| `rust`     | The stable Rust toolchain through rustup                                       |
+| `macos`    | Settings for the trackpad, Finder, the Dock, typing, dialogs and screenshots   |
 
 ```bash
-chmod +x homebrew-install.sh
+./scripts/macos.sh --check
+./scripts/macos.sh
 ```
 
-Then, run the script with the desired options:
+The scripts speak Chinese or English, whichever comes first in System Settings. Set `DOTFILES_LANG` to `zh` or `en` to choose. Behind a proxy, set `https_proxy` before you start.
 
-```bash
-./homebrew-install.sh [options]
-```
+## Making it yours
 
-**Options:**
+- **Packages** are in the [`Brewfile`](./Brewfile), one a line. `./setup.sh --check` also names what is installed but not listed there.
+- **macOS settings** are at the top of [`scripts/macos.sh`](./scripts/macos.sh), one call each.
+- **Zsh** reads [`home/.zshrc`](./home/.zshrc) through a link, so changes to either show up in Git. Settings for one Mac only, such as a proxy or a mirror, belong in `~/.zshrc.local`, which stays out of the repository.
+- **A new step** is a script in `scripts/` that defines `check` and `apply`, and its name in the `STEPS` of `setup.sh`. [`lib/step.sh`](./lib/step.sh) explains the two.
 
-| Flag             | Description                                                   |
-| ---------------- | ------------------------------------------------------------- |
-| `-c`, `--cli`    | Install command-line interface (CLI) tools.                   |
-| `-g`, `--gui`    | Install graphical user interface (GUI) applications (casks).  |
-| `-f`, `--fonts`   | Install essential developer fonts (Nerd Fonts).               |
-| `-a`, `--mas`     | Install Mac App Store apps (requires 'mas' CLI).              |
-| `-p`, `--proxy`  | Enable proxy (`http://127.0.0.1:7890`) for the session.       |
-| `-m`, `--mirror` | Use Chinese mirror (USTC) for Homebrew for faster downloads.  |
-| `-h`, `--help`   | Display the help message.                                     |
+If `shell` finds a file where a link should go, it keeps it beside the link as `.zshrc.backup-<date>`.
 
-**Example:**
+## See also
 
-To install CLI tools, GUI applications, and developer fonts using the Chinese mirror, run:
-
-```bash
-./homebrew-install.sh --cli --gui --fonts --mirror
-```
-
-**Note:** The script will check if Xcode Command Line Tools are installed. If not, it will prompt you to install them first by running `xcode-select --install`.
-
----
-
-## macOS System Settings (`macos-defaults.sh`)
-
-This script applies my macOS preferences. `setup.sh` doesn't run it, so run it on its own:
-
-```bash
-./macos-defaults.sh
-```
-
-- **Trackpad**: tap to click, three-finger drag, App Exposé with a four-finger swipe down.
-- **Finder**: path bar, status bar, all filename extensions, folders first, searches in the current folder, no `.DS_Store` on network and USB volumes.
-- **Dock**: no recent apps, windows minimize into their app icon.
-- **Text input**: no smart quotes, smart dashes or autocorrect.
-- **Dialogs and screenshots**: expanded save and print dialogs, screenshots saved to `~/Pictures/Screenshots`.
-
-Hiding the Dock automatically and turning off the floating screenshot thumbnail are in the script as commented-out options. The script can be run repeatedly; it restarts Finder and the Dock. Log out and back in for the trackpad settings to take full effect.
-
----
-
-## Manual Installation Steps
-
-If you prefer to configure your environment manually instead of using the automated scripts, follow these instructions.
-
-### 1. Install zsh and Oh My Zsh
-
-Run the following command to install Oh My Zsh:
-
-```bash
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-```
-
-After installation, update Oh My Zsh and reload your configuration:
-
-```bash
-omz update
-source ~/.zshrc
-```
-
-### 2. Install Starship Prompt
-
-Starship is a fast and highly customizable prompt written in Rust. Install it using Homebrew:
-
-```zsh
-brew install starship
-```
-
-Add the following line to your `.zshrc` to initialize Starship:
-
-```zsh
-eval "$(starship init zsh)"
-```
-
-### 3. Install Useful zsh Plugins
-
-I use the following plugins to enhance the zsh experience:
-- zsh-autosuggestions
-- zsh-completions
-- zsh-syntax-highlighting
-
-Clone these plugins into your Oh My Zsh custom plugins directory:
-
-```zsh
-git clone https://github.com/zsh-users/zsh-autosuggestions ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-autosuggestions
-git clone https://github.com/zsh-users/zsh-completions ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-completions
-git clone https://github.com/zsh-users/zsh-syntax-highlighting ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/zsh-syntax-highlighting
-```
-
-Configuration Files
-
-  - View my `.zshrc` configuration
-
----
-
-## Check Also
-
-- [kirklin/dotfiles](https://github.com/kirklin/dotfiles) - My dotfiles
 - [kirklin/vscode-settings](https://github.com/kirklin/vscode-settings) - My VS Code settings
 - [kirklin/eslint-config](https://github.com/kirklin/eslint-config) - My ESLint config
-- [kirklin/ts-starter](https://github.com/kirklin/boot-ts) - My starter template for TypeScript library
-
-This README outlines the essential steps for setting up zsh, Oh My Zsh, and Starship, as well as installing useful plugins for an enhanced command-line experience.
-
-Feel free to copy and use this markdown content directly!
+- [kirklin/boot-ts](https://github.com/kirklin/boot-ts) - My starter template for TypeScript libraries

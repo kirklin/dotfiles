@@ -1,129 +1,206 @@
 #!/bin/bash
+# Sets up a Mac: shows what is missing and installs what you choose.
+#
+#   ./setup.sh                choose from a menu
+#   ./setup.sh STEP...        only these steps, for example: ./setup.sh node rust
+#   ./setup.sh --all          every step
+#   ./setup.sh --check        report what is missing and change nothing
+#   ./setup.sh --mirror ...   download Homebrew and its packages from a mirror in China
+#
+# On a new Mac, without cloning anything first:
+#
+#   curl -fsSL https://raw.githubusercontent.com/kirklin/dotfiles/main/setup.sh | bash
+#
+# It needs nothing but what macOS comes with. Every step is a script of its own in scripts/.
 
-# ==============================================================================
-# macOS Developer Environment Setup Script
-# macOS 开发者环境配置脚本
-# ==============================================================================
+# In the order they build on each other.
+STEPS=(folders homebrew tools apps fonts store shell node rust macos)
 
-echo "Starting full environment setup... / 开始配置完整开发环境..."
+# Everything is in functions, so that a download cut short runs nothing.
 
-# --- Step 1: Install Oh My Zsh / 步骤 1: 安装 Oh My Zsh ---
-if [ -d "$HOME/.oh-my-zsh" ]; then
-  echo "[OK] Oh My Zsh is already installed. / Oh My Zsh 已安装。"
-else
-  echo "[INFO] Installing Oh My Zsh... / 正在安装 Oh My Zsh..."
-  sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
-  if [ $? -ne 0 ]; then
-    echo "[ERROR] Failed to install Oh My Zsh. Aborting. / 安装 Oh My Zsh 失败。终止执行。"
-    exit 1
+# Run through curl there is no repository around this script: download it and start over from there.
+bootstrap() {
+  local folder=${DOTFILES_FOLDER:-$HOME/Code/projects/dotfiles} download
+  if [ ! -f "$folder/lib/ui.sh" ]; then
+    if [ -e "$folder" ]; then
+      echo "$folder is in the way: it exists, but isn't this version of dotfiles." >&2
+      return 1
+    fi
+    echo "Downloading dotfiles to $folder"
+    download=$(mktemp -d) || return
+    curl -fsSL "${DOTFILES_ARCHIVE:-https://github.com/kirklin/dotfiles/archive/refs/heads/main.tar.gz}" |
+      tar -xz -C "$download" --strip-components 1
+    if [ ! -f "$download/lib/ui.sh" ]; then
+      echo 'The download failed. Check the network and try again.' >&2
+      return 1
+    fi
+    mkdir -p "$(dirname "$folder")" && mv "$download" "$folder" && chmod 755 "$folder" || return
   fi
-fi
+  # The menu needs the keyboard, and standard input is still the download.
+  if { : </dev/tty; } 2>/dev/null; then
+    exec /bin/bash "$folder/setup.sh" "$@" </dev/tty
+  fi
+  exec /bin/bash "$folder/setup.sh" "$@"
+}
 
-# --- Step 2: Install Homebrew and Essential CLI Tools / 步骤 2: 安装 Homebrew 及其基础命令行工具 ---
-chmod +x ./homebrew-install.sh
-echo "[INFO] Running Homebrew installer for CLI tools... / 运行 Homebrew 安装脚本，安装核心命令行工具..."
-# We run with --cli to get essential tools like git, nvm, etc. / 使用 --cli 参数安装必要的工具（如 git, nvm 等）
-# --mirror is used for faster downloads in China. / 使用 --mirror 参数以启用国内镜像服务器（提升下载速度）
-./homebrew-install.sh --cli --mirror
-if [ $? -ne 0 ]; then
-  echo "[ERROR] Homebrew script failed. Aborting. / Homebrew 脚本执行失败。终止执行。"
-  exit 1
-fi
+usage() { sed -n '2,/^$/s/^# \{0,1\}//p' "$ROOT/setup.sh"; }
 
-# --- Step 3: Create Development Directories / 步骤 3: 初始化开发工作区目录 ---
-echo "[INFO] Creating development directories... / 初始化开发工作区目录..."
-mkdir -p "$HOME/go"
-mkdir -p "$HOME/Code/projects"
-mkdir -p "$HOME/Code/forks"
-mkdir -p "$HOME/Code/repros"
-mkdir -p "$HOME/Code/archive"
-echo "  -> Created / 已创建: ~/go, ~/Code/projects, ~/Code/forks, ~/Code/repros, ~/Code/archive"
+is_step() {
+  local step
+  for step in "${STEPS[@]}"; do [ "$step" = "$1" ] && return; done
+  return 1
+}
 
-# --- Step 4: Install Zsh Theme and Plugins / 步骤 4: 安装 Zsh 主题与插件 ---
-ZSH_CUSTOM="$HOME/.oh-my-zsh/custom"
-echo "[INFO] Installing Zsh theme and plugins... / 安装 Zsh 主题与插件..."
+# Fills TITLES, READY, MISSING and NAMES, in the order of STEPS. All steps are checked at once.
+survey() {
+  local results i
+  results=$(mktemp -d)
+  start_spinner "$(t '正在检查这台 Mac' 'Checking this Mac')"
+  for i in "${!STEPS[@]}"; do
+    "$ROOT/scripts/${STEPS[i]}.sh" --summary >"$results/$i" 2>/dev/null </dev/null &
+    PIDS[i]=$!
+  done
+  wait "${PIDS[@]}"
+  stop_spinner
+  for i in "${!STEPS[@]}"; do
+    IFS=$'\t' read -r "TITLES[i]" "READY[i]" "MISSING[i]" "NAMES[i]" <"$results/$i"
+  done
+  rm -rf "$results"
+}
 
-# Install spaceship-prompt theme / 安装 spaceship-prompt 主题
-if [ ! -d "$ZSH_CUSTOM/themes/spaceship-prompt" ]; then
-  echo "  -> Installing spaceship-prompt theme... / 正在安装 spaceship-prompt 主题..."
-  git clone https://github.com/denysdovhan/spaceship-prompt.git "$ZSH_CUSTOM/themes/spaceship-prompt" --depth=1
-  ln -s "$ZSH_CUSTOM/themes/spaceship-prompt/spaceship.zsh-theme" "$ZSH_CUSTOM/themes/spaceship.zsh-theme"
-else
-  echo "  -> spaceship-prompt theme already exists. / spaceship-prompt 主题已存在。"
-fi
+state() {
+  if [ "${MISSING[$1]:-0}" -eq 0 ]; then
+    printf '%s✓ %s%s' "$GREEN" "$(t '已就绪' 'ready')" "$RESET"
+  else
+    printf '%s%s%s  %s%s%s' "$YELLOW" "$(t "缺 ${MISSING[$1]} 项" "${MISSING[$1]} missing")" "$RESET" "$DIM" "${NAMES[$1]}" "$RESET"
+    [ "${MISSING[$1]}" -le 3 ] || printf '%s…%s' "$DIM" "$RESET"
+  fi
+}
 
-# Install zsh-autosuggestions plugin / 安装 zsh-autosuggestions 插件
-if [ ! -d "$ZSH_CUSTOM/plugins/zsh-autosuggestions" ]; then
-  echo "  -> Installing zsh-autosuggestions plugin... / 正在安装 zsh-autosuggestions 插件..."
-  git clone https://github.com/zsh-users/zsh-autosuggestions "$ZSH_CUSTOM/plugins/zsh-autosuggestions"
-else
-  echo "  -> zsh-autosuggestions plugin already exists. / zsh-autosuggestions 插件已存在。"
-fi
+draw_menu() {
+  local i pointer box
+  for i in "${!STEPS[@]}"; do
+    pointer=' ' box="${DIM}○$RESET"
+    [ "$i" -ne "$1" ] || pointer="${CYAN}❯$RESET"
+    [ -z "${CHOSEN[i]}" ] || box="${CYAN}●$RESET"
+    printf '\r %s %s %s %s\033[K\n' "$pointer" "$box" "$(pad "${TITLES[i]}" 20)" "$(state "$i")"
+  done
+}
 
-# Install zsh-syntax-highlighting plugin / 安装 zsh-syntax-highlighting 插件
-if [ ! -d "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting" ]; then
-  echo "  -> Installing zsh-syntax-highlighting plugin... / 正在安装 zsh-syntax-highlighting 插件..."
-  git clone https://github.com/zsh-users/zsh-syntax-highlighting.git "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting"
-else
-  echo "  -> zsh-syntax-highlighting plugin already exists. / zsh-syntax-highlighting 插件已存在。"
-fi
+restore_terminal() {
+  stop_spinner
+  printf '\033[?7h\033[?25h'
+  stty echo 2>/dev/null
+}
 
-# Install zsh-completions plugin / 安装 zsh-completions 插件
-if [ ! -d "$ZSH_CUSTOM/plugins/zsh-completions" ]; then
-  echo "  -> Installing zsh-completions plugin... / 正在安装 zsh-completions 插件..."
-  git clone https://github.com/zsh-users/zsh-completions "$ZSH_CUSTOM/plugins/zsh-completions"
-else
-  echo "  -> zsh-completions plugin already exists. / zsh-completions 插件已存在。"
-fi
+# Leaves the choice in CHOSEN; fails if you quit.
+menu() {
+  local current=0 count=${#STEPS[@]} key i all
+  for i in "${!STEPS[@]}"; do
+    CHOSEN[i]=''
+    [ "${MISSING[i]:-0}" -eq 0 ] || CHOSEN[i]=1
+  done
+  printf '\n%s%s%s\n' "$BOLD" "$(t '要设置哪些？' 'What should be set up?')" "$RESET"
+  printf '%s%s%s\n\n' "$DIM" "$(t '↑↓ 移动   空格 选择   a 全选   回车 开始   q 退出' '↑↓ move   space select   a all   return start   q quit')" "$RESET"
+  trap restore_terminal EXIT
+  stty -echo
+  printf '\033[?25l\033[?7l' # Hide the cursor and don't wrap lines.
+  while :; do
+    draw_menu "$current"
+    IFS= read -rsn1 key || return 1
+    [ "$key" != $'\033' ] || IFS= read -rsn2 -t 1 key
+    case $key in
+      '[A' | k) current=$(((current + count - 1) % count)) ;;
+      '[B' | j) current=$(((current + 1) % count)) ;;
+      ' ') if [ -n "${CHOSEN[current]}" ]; then CHOSEN[current]=''; else CHOSEN[current]=1; fi ;;
+      a)
+        all=1
+        for i in "${!STEPS[@]}"; do [ -n "${CHOSEN[i]}" ] || all=''; done
+        for i in "${!STEPS[@]}"; do if [ -n "$all" ]; then CHOSEN[i]=''; else CHOSEN[i]=1; fi; done
+        ;;
+      '') break ;;
+      q) restore_terminal && return 1 ;;
+    esac
+    printf '\033[%dA' "$count"
+  done
+  restore_terminal
+}
 
-# Install zsh-z plugin / 安装 zsh-z 插件
-if [ ! -d "$ZSH_CUSTOM/plugins/zsh-z" ]; then
-  echo "  -> Installing zsh-z plugin... / 正在安装 zsh-z 插件..."
-  git clone https://github.com/agkozak/zsh-z "$ZSH_CUSTOM/plugins/zsh-z"
-else
-  echo "  -> zsh-z plugin already exists. / zsh-z 插件已存在。"
-fi
+# perform STEP...: runs the steps one after the other and sums up.
+perform() {
+  local step failed=()
+  SECONDS=0
+  for step in "$@"; do
+    "$ROOT/scripts/$step.sh" && continue
+    failed[${#failed[@]}]=$step
+    if [ "$step" = homebrew ]; then
+      note "$(t '其他步骤大多依赖 Homebrew，先停在这里。' 'Most other steps build on Homebrew, so this stops here.')"
+      break
+    fi
+  done
+  printf '\n'
+  if [ ${#failed[@]} -gt 0 ]; then
+    failure "$(t '没有完成：' 'Not finished: ')$(join "${failed[@]}")"
+    note "$(t '重试：' 'Try again: ')./setup.sh ${failed[*]}"
+    return 1
+  fi
+  success "$(t '全部完成' 'All done')  $DIM$((SECONDS / 60)):$(printf '%02d' $((SECONDS % 60)))$RESET"
+}
 
-# --- Step 5: Copy .zshrc Configuration / 步骤 5: 配置 .zshrc 文件 ---
-ZSHRC_PATH="$HOME/.zshrc"
-ZSHRC_BACKUP_PATH="$HOME/.zshrc.pre-dotfiles.bak"
+check_all() {
+  local step status=0
+  for step in "$@"; do "$ROOT/scripts/$step.sh" --check || status=1; done
+  return "$status"
+}
 
-echo "[INFO] Setting up .zshrc... / 正在配置 .zshrc..."
-# Backup existing .zshrc file / 备份现有的 .zshrc
-if [ -f "$ZSHRC_PATH" ]; then
-  echo "  -> Found existing .zshrc. Backing it up to $ZSHRC_BACKUP_PATH / 发现已有配置文件，将其备份至 $ZSHRC_BACKUP_PATH"
-  mv "$ZSHRC_PATH" "$ZSHRC_BACKUP_PATH"
-fi
+main() {
+  local mode=menu argument i steps=()
+  ROOT=$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" && pwd)
+  if [ ! -f "$ROOT/lib/ui.sh" ]; then
+    bootstrap "$@"
+    return
+  fi
+  . "$ROOT/lib/ui.sh"
 
-# Copy the .zshrc from the repository / 拷贝仓库中的 .zshrc 至本地
-echo "  -> Copying repository's .zshrc to $ZSHRC_PATH / 复制当前代码库的 .zshrc 文件至 $ZSHRC_PATH"
-cp "$(pwd)/.zshrc" "$ZSHRC_PATH"
+  for argument in "$@"; do
+    case $argument in
+      --all) mode=all ;;
+      --check) mode=check ;;
+      --mirror)
+        export HOMEBREW_API_DOMAIN=https://mirrors.ustc.edu.cn/homebrew-bottles/api
+        export HOMEBREW_BOTTLE_DOMAIN=https://mirrors.ustc.edu.cn/homebrew-bottles
+        export HOMEBREW_BREW_GIT_REMOTE=https://mirrors.ustc.edu.cn/brew.git
+        ;;
+      -h | --help) usage && return ;;
+      *)
+        if ! is_step "$argument"; then
+          failure "$(t "没有“${argument}”这个步骤或选项。" "There is no step or option called $argument.")"
+          note "$(t '步骤：' 'Steps: ')${STEPS[*]}"
+          return 2
+        fi
+        steps[${#steps[@]}]=$argument
+        ;;
+    esac
+  done
 
-# --- Step 6: Install Global NPM Packages / 步骤 6: 安装 NPM 全局包 ---
-echo "[INFO] Installing global NPM packages... / 正在安装 NPM 全局依赖包..."
-# Source nvm to use it in this script / 导入 nvm 环境变量
-export NVM_DIR="$HOME/.nvm"
-[ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"
+  if [ "$mode" = check ]; then
+    [ ${#steps[@]} -gt 0 ] || steps=("${STEPS[@]}")
+    check_all "${steps[@]}"
+  elif [ "$mode" = all ]; then
+    perform "${STEPS[@]}"
+  elif [ ${#steps[@]} -gt 0 ]; then
+    perform "${steps[@]}"
+  elif [ -t 0 ] && [ -t 1 ]; then
+    TITLES=() READY=() MISSING=() NAMES=() CHOSEN=() PIDS=()
+    survey
+    menu || return 0
+    for i in "${!STEPS[@]}"; do [ -z "${CHOSEN[i]}" ] || steps[${#steps[@]}]=${STEPS[i]}; done
+    [ ${#steps[@]} -gt 0 ] || return 0
+    perform "${steps[@]}"
+  else
+    usage
+    return 2
+  fi
+}
 
-# Install the latest LTS version of Node.js and set it as the default / 安装最新的 Node.js LTS 稳定版并设为默认
-echo "  -> Installing latest LTS Node.js version via nvm... / 通过 nvm 安装最新 Node.js LTS 版本..."
-nvm install --lts
-echo "  -> Setting the LTS version as the default Node.js version... / 将其设为 Node.js 默认版本..."
-nvm alias default lts/*
-
-# Install the packages / 安装指定的全局工具包
-echo "  -> Installing global npm packages... / 安装常用 npm 库 (live-server, pnpm, taze)..."
-npm install -g @antfu/ni live-server pnpm taze
-
-# --- Step 7: Install Rust Toolchain / 步骤 7: 安装 Rust 工具链 ---
-echo "[INFO] Installing the stable Rust toolchain... / 正在安装 Rust 稳定版工具链..."
-# rustup is keg-only, so it is called by its full path / rustup 不会自动链接，因此使用完整路径调用
-/opt/homebrew/opt/rustup/bin/rustup default stable
-
-# --- Final Step / 最终步骤 ---
-echo ""
-echo "[SUCCESS] Setup complete! / 环境配置完成！"
-echo "To apply the macOS system settings as well, run ./macos-defaults.sh"
-echo "如需同时应用 macOS 系统设置，请执行 ./macos-defaults.sh"
-echo "Please restart your terminal or run 'source ~/.zshrc' to apply all changes."
-echo "请重启终端或执行 'source ~/.zshrc' 使全部配置生效。"
+main "$@"

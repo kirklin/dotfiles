@@ -1,13 +1,4 @@
 # -------------------------------- #
-# Homebrew Configuration
-# -------------------------------- #
-export HOMEBREW_INSTALL_FROM_API=1
-export HOMEBREW_API_DOMAIN="https://mirrors.ustc.edu.cn/homebrew-bottles/api"
-export HOMEBREW_BOTTLE_DOMAIN="https://mirrors.ustc.edu.cn/homebrew-bottles"
-export HOMEBREW_BREW_GIT_REMOTE="https://mirrors.ustc.edu.cn/brew.git"
-export HOMEBREW_CORE_GIT_REMOTE="https://mirrors.ustc.edu.cn/homebrew-core.git"
-
-# -------------------------------- #
 # Oh-My-Zsh Configuration
 # -------------------------------- #
 
@@ -19,9 +10,9 @@ export ZSH="$HOME/.oh-my-zsh"
 # Oh-My-Zsh Theme and Plugins
 # -------------------------------- #
 
-# git clone https://github.com/denysdovhan/spaceship-prompt.git "$ZSH_CUSTOM/themes/spaceship-prompt" --depth=1
-# ln -s "$ZSH_CUSTOM/themes/spaceship-prompt/spaceship.zsh-theme" "$ZSH_CUSTOM/themes/spaceship.zsh-theme"
-ZSH_THEME="spaceship"
+# No theme: Starship draws the prompt, see below.
+# 不使用主题：提示符由下方的 Starship 绘制。
+ZSH_THEME=""
 
 # -------------------------------- #
 # Plugins
@@ -102,8 +93,8 @@ export NVM_DIR="$HOME/.nvm"
 # -------------------------------- #
 # Starship Prompt Initialization / Starship 提示符初始化
 # -------------------------------- #
-# Initialize Starship prompt. This overrides the ZSH_THEME prompt.
-# 初始化 Starship 提示符。这将覆盖 ZSH_THEME 设置的提示符。
+# Initialize Starship prompt.
+# 初始化 Starship 提示符。
 eval "$(starship init zsh)"
 
 # -------------------------------- #
@@ -327,9 +318,8 @@ function dp() {
   echo "Proxy disabled"
 }
 
-# Enable Proxy at terminal start (optional, uncomment to enable)
-# 在终端启动时启用代理 (可选, 取消注释以启用)
-# p
+# To enable the proxy in every new terminal, call `p` in ~/.zshrc.local.
+# 如需每次打开终端都启用代理，请在 ~/.zshrc.local 中调用 `p`。
 
 # --- Ensure NVM is loaded late (important for some setups) ---
 # --- 确保 NVM 在较后加载 (对某些设置很重要) ---
@@ -348,5 +338,10 @@ setopt no_nomatch
 
 # Disable Caps Lock delay
 hidutil property --set '{"CapsLockDelayOverride":0}'
+
+# -------------------------------- #
+# Settings of This Mac Only / 仅限本机的设置
+# -------------------------------- #
+if [ -r "$HOME/.zshrc.local" ]; then source "$HOME/.zshrc.local"; fi
 
 # End of ~/.zshrc
