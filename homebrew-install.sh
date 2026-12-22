@@ -172,7 +172,7 @@ if [ "$INSTALL_CLI" = "true" ]; then
     fd            # 更快、更好的 find 替代品 / Fast and user-friendly alternative to find
     fzf           # 命令行模糊查找器 / Command-line fuzzy finder
     starship      # 跨 Shell 提示符 / Cross-shell prompt
-    tldr          # 简化的 man 帮助页面 / Simplified tool pages
+    tlrc          # 简化的 man 帮助页面 (tldr 官方客户端) / Simplified tool pages (official tldr client)
     tmux          # 终端复用器 / Terminal multiplexer
     tree          # 以树形显示目录结构 / Display directories as trees
     mole          # 全能 macOS 维护工具 / All-in-one macOS toolkit
@@ -195,13 +195,13 @@ if [ "$INSTALL_CLI" = "true" ]; then
     openjdk@17    # Java 17开发工具包 / Java Development Kit
     # pnpm          # 快速、节省磁盘空间的包管理器 / Fast, disk space efficient package manager
     python@3.12   # Python 3.12
-    python@3.14   # Python 3.14 (Preview)
+    python@3.14   # Python 3.14
+    rustup        # Rust 工具链管理器 (cargo, rustc 等) / Rust toolchain installer (cargo, rustc, ...)
     uv            # 极速 Python 包管理器 / Extremely fast Python package installer
     watchman      # 文件监控服务 / File watching service
     
     # --- DevOps & Cloud ---
     docker        # 容器开发平台 CLI / Container development platform CLI
-    docker-completion # Docker 命令行补全 / Docker completion
     helm          # Kubernetes 包管理器 / Kubernetes package manager
     kubernetes-cli # Kubernetes 命令行工具 (kubectl) / Kubernetes command-line tool
     
@@ -223,19 +223,20 @@ if [ "$INSTALL_GUI" = "true" ]; then
   GUI_PACKAGES=(
     # --- Browsers & Networking ---
     google-chrome # 谷歌浏览器 / Web browser
+    microsoft-edge # 微软浏览器 / Web browser
     postman       # API 开发和测试工具 / API development and testing tool
     proxyman      # 现代 HTTP 调试代理 / Modern HTTP debugging proxy
     warp          # 极速智能的现代终端 / Modern, Rust-based terminal
-    wireshark     # 网络抓包协议分析器 / Network protocol analyzer
+    wireshark-app # 网络抓包协议分析器 / Network protocol analyzer
     
     # --- Development IDEs & Tools ---
     android-studio # Android 官方 IDE / Official IDE for Android development
     antigravity   # AI IDE 智能助手工具 / AI IDE agent tools
     clion         # C/C++ 跨平台 IDE / Cross-platform C/C++ IDE
-    cursor        # 整合 AI 的代码编辑器 / AI-powered code editor
     datagrip      # 数据库管理工具 / Database IDE
     # flutter       # 谷歌 UI 工具包 / Google's UI toolkit
     goland        # Go 语言 IDE / Go IDE
+    grok-build-app # 整合 AI 的代码编辑器 (原 Cursor) / AI-powered code editor (formerly Cursor)
     intellij-idea # Java IDE
     pycharm       # Python IDE
     rustrover     # Rust IDE
@@ -246,15 +247,19 @@ if [ "$INSTALL_GUI" = "true" ]; then
     # --- Version Control ---
     git-credential-manager # Git 凭据管理器 / Secure Git credential storage
     github        # GitHub 桌面版 / GitHub Desktop
-    sourcetree    # Git 图形化客户端 / Graphical Git client
+    kirklin/tap/paralog # 自研 Git 客户端 / My own Git client
     
     # --- AI Tools & Productivity ---
     # bob           # macOS 上的划词翻译和 OCR 软件 / Translation and OCR software
     claude        # Anthropic 的 AI 助手客户端 / Anthropic AI assistant
     feishu        # 飞书协作办公平台 / Feishu collaboration platform
+    kirklin/tap/magpie # 自研剪贴板管理器 / My own clipboard manager
     obsidian      # 本地知识库和双链笔记软件 / Knowledge base and note-taking app
-    ollama        # 本地运行大模型的工具 / Run large language models locally
+    ollama-app    # 本地运行大模型的工具 / Run large language models locally
     raycast       # 极速效率启动器 (Spotlight 替代品) / Fast launcher and productivity tool
+    snipaste      # 截图与贴图工具 / Screenshot and pinning tool
+    sogouinput    # 搜狗输入法 / Chinese input method
+    wechat        # 微信 / Instant messaging
     
     # --- Media & Design ---
     adobe-creative-cloud               # Adobe 创意云 / Adobe Creative Cloud
@@ -262,8 +267,8 @@ if [ "$INSTALL_GUI" = "true" ]; then
     blackhole-16ch    # 16 通道虚拟音频驱动 (用于录制内部声音) / 16-channel virtual audio driver
     blackhole-64ch    # 64 通道虚拟音频驱动 / 64-channel virtual audio driver
     figma             # UI/UX 协同设计工具 / Collaborative UI design tool
-    gstreamer-runtime # 多媒体框架运行库 / Multimedia framework runtime
     iina              # 现代 macOS 视频播放器 / Modern video player for macOS
+    neteasemusic      # 网易云音乐 / Music streaming
     obs               # 开源直播和录屏软件 / Open Broadcaster Software
     
     # --- Storage & Download ---
@@ -276,11 +281,6 @@ if [ "$INSTALL_GUI" = "true" ]; then
     # orbstack      # 轻量极速的 Docker 和 Linux 虚拟机 / Fast Docker desktop alternative
     raspberry-pi-imager # 树莓派系统烧录工具 / Raspberry Pi OS imaging tool
     tencent-lemon     # 腾讯柠檬系统清理工具 / System cleaner
-    vmware-fusion     # 虚拟机软件 / Virtual machine software
-    
-    # --- Games ---
-    battle-net    # 暴雪战网客户端 / Blizzard Battle.net desktop app
-    steam         # Steam 游戏平台 / Steam game platform
   )
   install_packages "cask" "${GUI_PACKAGES[@]}"
 fi
@@ -310,7 +310,6 @@ if [ "$INSTALL_MAS" = "true" ]; then
   # Format: "App_ID App_Name_For_Logs"
   # You can find the App ID by searching standard web App Store URL
   MAS_PACKAGES=(
-    "836500024 WeChat"
     "451108668 QQ"
     "497799835 Xcode" # Note: Xcode is huge, might take a very long time
   )

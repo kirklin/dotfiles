@@ -18,7 +18,7 @@ xcode-select --install
 
 ```bash
 # Grant execution permissions
-chmod +x setup.sh homebrew-install.sh
+chmod +x setup.sh homebrew-install.sh macos-defaults.sh
 
 # Run the complete setup
 ./setup.sh
@@ -28,10 +28,11 @@ chmod +x setup.sh homebrew-install.sh
 
 1. **Zsh Core**: Installs Oh My Zsh.
 2. **Package Manager**: Triggers `homebrew-install.sh` to install foundational CLI utilities.
-3. **Workspace Initialization**: Provisions standard developer directories (`~/Code/projects`, `~/Code/forks`, etc.).
+3. **Workspace Initialization**: Provisions standard developer directories (`~/Code/projects`, `~/Code/forks`, `~/Code/repros`, `~/Code/archive`).
 4. **Shell Customization**: Installs necessary Zsh plugins (e.g., `spaceship-prompt`, `zsh-autosuggestions`, `zsh-syntax-highlighting`).
 5. **Configuration Linking**: Backs up your existing `.zshrc` and links the one provided in this repository.
 6. **Node.js Environment**: Sets up `nvm`, installs the latest LTS Node.js release, and installs essential global npm packages.
+7. **Rust Toolchain**: Installs the stable Rust toolchain through `rustup`.
 
 ---
 
@@ -74,6 +75,24 @@ To install CLI tools, GUI applications, and developer fonts using the Chinese mi
 ```
 
 **Note:** The script will check if Xcode Command Line Tools are installed. If not, it will prompt you to install them first by running `xcode-select --install`.
+
+---
+
+## macOS System Settings (`macos-defaults.sh`)
+
+This script applies my macOS preferences. `setup.sh` doesn't run it, so run it on its own:
+
+```bash
+./macos-defaults.sh
+```
+
+- **Trackpad**: tap to click, three-finger drag, App Exposé with a four-finger swipe down.
+- **Finder**: path bar, status bar, all filename extensions, folders first, searches in the current folder, no `.DS_Store` on network and USB volumes.
+- **Dock**: no recent apps, windows minimize into their app icon.
+- **Text input**: no smart quotes, smart dashes or autocorrect.
+- **Dialogs and screenshots**: expanded save and print dialogs, screenshots saved to `~/Pictures/Screenshots`.
+
+Hiding the Dock automatically and turning off the floating screenshot thumbnail are in the script as commented-out options. The script can be run repeatedly; it restarts Finder and the Dock. Log out and back in for the trackpad settings to take full effect.
 
 ---
 

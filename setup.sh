@@ -36,7 +36,8 @@ mkdir -p "$HOME/go"
 mkdir -p "$HOME/Code/projects"
 mkdir -p "$HOME/Code/forks"
 mkdir -p "$HOME/Code/repros"
-echo "  -> Created / 已创建: ~/go, ~/Code/projects, ~/Code/forks, ~/Code/repros"
+mkdir -p "$HOME/Code/archive"
+echo "  -> Created / 已创建: ~/go, ~/Code/projects, ~/Code/forks, ~/Code/repros, ~/Code/archive"
 
 # --- Step 4: Install Zsh Theme and Plugins / 步骤 4: 安装 Zsh 主题与插件 ---
 ZSH_CUSTOM="$HOME/.oh-my-zsh/custom"
@@ -114,8 +115,15 @@ nvm alias default lts/*
 echo "  -> Installing global npm packages... / 安装常用 npm 库 (live-server, pnpm, taze)..."
 npm install -g @antfu/ni live-server pnpm taze
 
+# --- Step 7: Install Rust Toolchain / 步骤 7: 安装 Rust 工具链 ---
+echo "[INFO] Installing the stable Rust toolchain... / 正在安装 Rust 稳定版工具链..."
+# rustup is keg-only, so it is called by its full path / rustup 不会自动链接，因此使用完整路径调用
+/opt/homebrew/opt/rustup/bin/rustup default stable
+
 # --- Final Step / 最终步骤 ---
 echo ""
 echo "[SUCCESS] Setup complete! / 环境配置完成！"
+echo "To apply the macOS system settings as well, run ./macos-defaults.sh"
+echo "如需同时应用 macOS 系统设置，请执行 ./macos-defaults.sh"
 echo "Please restart your terminal or run 'source ~/.zshrc' to apply all changes."
 echo "请重启终端或执行 'source ~/.zshrc' 使全部配置生效。"

@@ -74,6 +74,14 @@ export PATH="$PATH:$GOPATH/bin"
 # GOROOT is usually managed automatically by Go, no need to set it manually.
 # GOROOT 通常由 Go 自动管理，无需手动设置。
 
+# -- Rust Development Environment --
+# Add Homebrew installed rustup (cargo, rustc, ...) to the PATH; it is keg-only.
+# 将 Homebrew 安装的 rustup（cargo、rustc 等）添加到 PATH；它是 keg-only，不会自动链接。
+export PATH="/opt/homebrew/opt/rustup/bin:$PATH"
+# Add the binaries installed by `cargo install` to the PATH.
+# 将 `cargo install` 安装的程序添加到 PATH。
+export PATH="$PATH:$HOME/.cargo/bin"
+
 # -------------------------------- #
 # Python Development Environment
 # -------------------------------- #
