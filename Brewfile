@@ -74,6 +74,7 @@ cask "wechatwebdevtools"    # 微信开发者工具 | WeChat developer tools
 cask "claude"               # AI 助手 | AI assistant
 cask "feishu"               # 飞书 | Team collaboration
 cask "kirklin/tap/magpie"   # 自己做的剪贴板管理器 | My own clipboard manager
+cask "kirklin/tap/worldclock" # 自己做的世界时钟 | My own world clock
 cask "obsidian"             # 笔记 | Notes
 cask "ollama-app"           # 本地运行大模型 | Run language models locally
 cask "raycast"              # 快速启动 | Launcher
